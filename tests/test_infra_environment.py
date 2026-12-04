@@ -78,6 +78,16 @@ def _stack_with_digest(digest: str) -> RraEnvironmentStack:
     )
 
 
+@pytest.fixture(scope="class")
+def templates() -> tuple[Template, Template]:
+    from khepri.infra.app import build_app
+
+    app = build_app(IMAGE_DIGEST)
+    stacks = [child for child in app.node.children if isinstance(child, RraEnvironmentStack)]
+    assert len(stacks) == 2
+    return tuple(Template.from_stack(stack) for stack in stacks)  # type: ignore[return-value]
+
+
 class TestTheTwoEnvironmentsAreIdenticallySized:
     """KHEPRI-DEC-007 requires every sizing value to be identical between the two.
 
@@ -92,15 +102,6 @@ class TestTheTwoEnvironmentsAreIdenticallySized:
             resource["Properties"]
             for resource in template.find_resources(resource_type).values()
         ]
-
-    @pytest.fixture(scope="class")
-    def templates(self) -> tuple[Template, Template]:
-        from khepri.infra.app import build_app
-
-        app = build_app(IMAGE_DIGEST)
-        stacks = [child for child in app.node.children if isinstance(child, RraEnvironmentStack)]
-        assert len(stacks) == 2
-        return tuple(Template.from_stack(stack) for stack in stacks)  # type: ignore[return-value]
 
     def test_both_task_definitions_agree_on_cpu_memory_and_disk(
         self, templates: tuple[Template, Template]
